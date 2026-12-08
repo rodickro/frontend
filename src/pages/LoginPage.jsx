@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useLocation } from 'react-router';
 import axios from 'axios';
 import '../Auth.css';
 
@@ -8,6 +8,14 @@ const API = 'http://localhost:3001/ecommer';
 
 function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+// Regresar a la página desde la que se solicitó iniciar sesión
+const rutaAnterior = location.state?.from;
+
+const destino = ['/orders', '/carrito'].includes(rutaAnterior)
+  ? rutaAnterior
+  : '/';
 
   const [correo, setCorreo] = useState('');
   const [contraseña, setContraseña] = useState('');
@@ -48,7 +56,8 @@ function LoginPage() {
       console.log('Inicio de sesión:', respuesta.data.mensaje);
 
       // Redirigir al catálogo después de guardar el token
-      navigate('/', { replace: true });
+      // Redirigir al destino original después de guardar el JWT
+navigate(destino, { replace: true });
 
     } catch (err) {
       console.error(
