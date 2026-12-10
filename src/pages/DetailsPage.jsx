@@ -6,11 +6,11 @@ import '../Detailspage.css';
 
 const API = 'http://localhost:3001/ecommer';
 
-// Obtener el ID de la variante
+// Obtener el identificador de la variante
 const obtenerIdVariante = (variante) =>
-  variante.idvariante ?? variante.id_variante;
+  variante?.idvariante ?? variante?.id_variante;
 
-// Obtener el stock disponible si el backend lo proporciona
+// Obtener el stock disponible
 const obtenerStock = (variante) => {
   if (!variante) return null;
 
@@ -66,6 +66,7 @@ const obtenerEstadoStock = (variante) => {
 function DetailsPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+
   const id_producto = searchParams.get('id_producto');
 
   const [producto, setProducto] = useState(null);
@@ -75,12 +76,13 @@ function DetailsPage() {
   const [cantidad, setCantidad] = useState(1);
   const [cargando, setCargando] = useState(true);
   const [agregando, setAgregando] = useState(false);
+
   const [error, setError] = useState('');
   const [mensajeCarrito, setMensajeCarrito] = useState('');
   const [requiereLogin, setRequiereLogin] = useState(false);
   const [imagenFallida, setImagenFallida] = useState(false);
 
-  // Estado del modal y de la transición al catálogo
+  // Estados del modal de confirmación
   const [mostrarExito, setMostrarExito] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
 
@@ -115,8 +117,9 @@ function DetailsPage() {
           signal: controller.signal
         });
 
-        // El backend devuelve { detalles: [], variantes: [] }
         const datos = respuesta.data;
+
+        // El backend puede devolver detalles como arreglo u objeto
         const detalles = datos?.detalles ?? datos?.producto ?? datos;
 
         const productoEncontrado = Array.isArray(detalles)
@@ -131,7 +134,9 @@ function DetailsPage() {
           setProducto(productoEncontrado);
 
           setVariantes(
-            Array.isArray(datos?.variantes) ? datos.variantes : []
+            Array.isArray(datos?.variantes)
+              ? datos.variantes
+              : []
           );
         }
 
@@ -161,16 +166,14 @@ function DetailsPage() {
     return () => controller.abort();
   }, [id_producto]);
 
-  // Redireccionar suavemente después de agregar al carrito
+  // Redireccionar después de agregar correctamente al carrito
   useEffect(() => {
     if (!mostrarExito) return;
 
-    // Iniciar la animación de salida
     const temporizadorSalida = setTimeout(() => {
       setSaliendo(true);
     }, 1700);
 
-    // Regresar al catálogo principal
     const temporizadorNavegacion = setTimeout(() => {
       navigate('/', { replace: true });
     }, 2200);
@@ -181,7 +184,7 @@ function DetailsPage() {
     };
   }, [mostrarExito, navigate]);
 
-  // Variante seleccionada
+  // Obtener la variante seleccionada
   const varianteSeleccionada = variantes.find(
     (variante) =>
       String(obtenerIdVariante(variante)) === idVariante
@@ -191,7 +194,14 @@ function DetailsPage() {
 
   // Seleccionar una combinación de talla y color
   const seleccionarVariante = (variante) => {
-    setIdVariante(String(obtenerIdVariante(variante)));
+    const id = obtenerIdVariante(variante);
+
+    if (id == null) {
+      setMensajeCarrito('No se encontró el identificador de la variante.');
+      return;
+    }
+
+    setIdVariante(String(id));
     setCantidad(1);
     setMensajeCarrito('');
     setRequiereLogin(false);
@@ -206,7 +216,7 @@ function DetailsPage() {
     return `S/ ${Number(valor).toFixed(2)}`;
   };
 
-  // Promociones
+  // Verificar promociones
   const tieneDescuento = Number(producto?.Descuento) === 1;
 
   const precioMostrar =
@@ -227,7 +237,7 @@ function DetailsPage() {
 
   const imagen = obtenerImagen(producto?.imagen_url);
 
-  // Controlar cantidad
+  // Aumentar cantidad
   const aumentarCantidad = () => {
     if (
       varianteSeleccionada &&
@@ -237,13 +247,14 @@ function DetailsPage() {
     }
   };
 
+  // Disminuir cantidad
   const disminuirCantidad = () => {
     if (cantidad > 1) {
       setCantidad((anterior) => anterior - 1);
     }
   };
 
-  // Agregar al carrito utilizando el JWT de Rodick
+  // Agregar al carrito utilizando el JWT
   const agregarAlCarrito = async () => {
     if (!varianteSeleccionada) {
       setMensajeCarrito('Selecciona una variante.');
@@ -255,7 +266,9 @@ function DetailsPage() {
       return;
     }
 
-    const token = sessionStorage.getItem('token');
+    const token =
+      sessionStorage.getItem('token') ||
+      localStorage.getItem('token');
 
     if (!token) {
       setMensajeCarrito(
@@ -297,7 +310,7 @@ function DetailsPage() {
       console.log('Producto agregado:', datosCarrito);
       console.log('Respuesta del backend:', respuesta.data);
 
-      // Mostrar modal solo cuando el backend confirme el éxito
+      // Mostrar confirmación cuando el backend responda correctamente
       setMostrarExito(true);
 
     } catch (err) {
@@ -308,11 +321,14 @@ function DetailsPage() {
 
       if (err.response?.status === 401) {
         sessionStorage.removeItem('token');
+        localStorage.removeItem('token');
 
         setMensajeCarrito(
           'Tu sesión ha expirado. Inicia sesión nuevamente.'
         );
+
         setRequiereLogin(true);
+
       } else {
         setMensajeCarrito(
           err.response?.data?.mensaje ||
@@ -342,7 +358,10 @@ function DetailsPage() {
             <Link to="/login" className="btn-ingresar">
               Ingresar
             </Link>
-            <span className="details-cart-icon">🛒</span>
+
+            <Link to="/carrito" className="details-cart-icon">
+              🛒
+            </Link>
           </div>
         </header>
 
@@ -354,7 +373,9 @@ function DetailsPage() {
           {cargando && <p>Cargando producto...</p>}
 
           {error && (
-            <p className="details-error">{error}</p>
+            <p className="details-error">
+              {error}
+            </p>
           )}
 
           {!cargando && producto && (
@@ -396,12 +417,14 @@ function DetailsPage() {
                   <strong>Género:</strong> {producto.genero}
                 </p>
 
+                {/* Promoción */}
                 {tieneDescuento && (
                   <span className="details-descuento">
                     ¡Producto en oferta!
                   </span>
                 )}
 
+                {/* Precios */}
                 <div className="details-precios">
                   {tieneDescuento && (
                     <span className="details-precio-original">
@@ -418,7 +441,7 @@ function DetailsPage() {
                   {producto.descripcion}
                 </p>
 
-                {/* Tarjetas para seleccionar variantes */}
+                {/* Selección de variantes */}
                 <div className="details-variantes">
                   <h3>Selecciona una variante</h3>
 
@@ -428,17 +451,16 @@ function DetailsPage() {
                     </p>
                   ) : (
                     <div className="details-variantes-grid">
-                      {variantes.map((variante) => {
-                        const id = String(
-                          obtenerIdVariante(variante)
-                        );
+                      {variantes.map((variante, index) => {
+                        const id = obtenerIdVariante(variante);
+                        const idTexto = id == null ? '' : String(id);
 
-                        const seleccionada = idVariante === id;
+                        const seleccionada = idVariante === idTexto;
                         const estado = obtenerEstadoStock(variante);
 
                         return (
                           <button
-                            key={id}
+                            key={idTexto || index}
                             type="button"
                             className={`details-variante-card ${
                               seleccionada
@@ -446,7 +468,7 @@ function DetailsPage() {
                                 : ''
                             }`}
                             onClick={() => seleccionarVariante(variante)}
-                            disabled={estado.agotado}
+                            disabled={!idTexto || estado.agotado}
                             aria-pressed={seleccionada}
                           >
                             <span className="details-variante-cabecera">
@@ -470,6 +492,7 @@ function DetailsPage() {
                                 className="details-estado-punto"
                                 aria-hidden="true"
                               />
+
                               {estado.texto}
                             </span>
                           </button>
@@ -553,7 +576,9 @@ function DetailsPage() {
             aria-modal="true"
             aria-labelledby="details-modal-titulo"
           >
-            <div className="details-modal-icono">✓</div>
+            <div className="details-modal-icono">
+              ✓
+            </div>
 
             <h2 id="details-modal-titulo">
               ¡Producto agregado!

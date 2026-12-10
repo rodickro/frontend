@@ -12,11 +12,17 @@
 .navbar-brand { font-size: 24px; font-weight: bold; color: #333; }
 
 /* AQUÍ ALARGAMOS EL BUSCADOR (de 400px a 600px) */
-.search-bar { 
-  padding: 10px; 
-  width: 600px; 
-  border: 1px solid #ccc; 
-  border-radius: 4px; 
+.search-bar {
+  padding: 10px 14px;
+  width: 600px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-bar:focus {
+  border-color: #005bb5;
 }
 
 .nav-links { display: flex; gap: 25px; align-items: center; }
@@ -24,7 +30,7 @@
 
 /* GLOBITO DEL CARRITO DINÁMICO */
 .cart-badge {
-  background-color: #005bb5; 
+  background-color: #005bb5;
   color: white; border-radius: 50%; padding: 2px 8px; font-size: 12px; margin-left: 5px; font-weight: bold;
 }
 
@@ -35,17 +41,17 @@
 .btn-ingresar:hover { background-color: #004a94; }
 
 /* ESTRUCTURA PRINCIPAL: CORRECCIÓN DE ALINEACIÓN */
-.main-container { 
-  display: flex; 
+.main-container {
+  display: flex;
   max-width: 100%; /* Permite que ocupe toda la pantalla */
-  margin: 30px 0; 
+  margin: 30px 0;
   padding: 0 40px; /* Se alinea perfectamente con los 40px del Header */
-  gap: 30px; 
+  gap: 30px;
 }
 
 /* SIDEBAR DE FILTROS */
 .sidebar {
-  width: 310px; 
+  width: 310px;
   background-color: white; padding: 25px; border-radius: 8px;
   box-shadow: 0 2px 5px rgba(0,0,0,0.05); height: fit-content;
 }
@@ -67,7 +73,7 @@
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 25px; }
 
 .product-card {
-  background-color: white; border-radius: 8px; padding: 20px; 
+  background-color: white; border-radius: 8px; padding: 20px;
   text-align: left; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #eee;
 }
 
@@ -86,8 +92,562 @@
   cursor: pointer; flex: 1; font-weight: bold; transition: 0.2s;
 }
 .btn-agregar:hover { background-color: #004a94; }
+
+/* CAMBIO APLICADO AQUÍ */
 .btn-detalles {
   background-color: white; color: #005bb5; border: 1px solid #005bb5; padding: 10px 0; border-radius: 4px;
   cursor: pointer; flex: 1; font-weight: bold; transition: 0.2s;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-decoration: none; /* Asegura que el Link no tenga subrayado */
 }
 .btn-detalles:hover { background-color: #f0f8ff; }
+
+/* =========================================
+   ESTILOS PARA FILTROS
+   ========================================= */
+
+/* Acordeones */
+.filter-section {
+  border-bottom: 1px solid #eee;
+  padding: 15px 0;
+  margin-bottom: 5px;
+}
+.filter-section summary {
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #333;
+  margin-bottom: 10px; /* Separación entre el título y las opciones */
+}
+/* Flechita animada del acordeón */
+.filter-section summary::after {
+  content: '▼';
+  font-size: 10px;
+  color: #888;
+  transition: transform 0.3s ease;
+}
+.filter-section[open] summary::after {
+  transform: rotate(180deg);
+}
+
+/* Lista con Scroll para filtros largos (Categoría y Marca) */
+.filter-list {
+  max-height: 140px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px; /* Más separación vertical entre las opciones */
+  padding-right: 5px;
+  padding-bottom: 10px;
+}
+
+/* Scrollbar elegante */
+.filter-list::-webkit-scrollbar { width: 4px; }
+.filter-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+/* Estilo para las listas largas */
+.custom-radio {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: #555;
+  font-size: 14px;
+}
+.custom-radio input {
+  display: none; /* Oculta el círculo azul feo por defecto */
+}
+.custom-radio span::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 1px solid #aaa;
+  border-radius: 50%;
+  vertical-align: middle;
+  transition: all 0.2s;
+}
+.custom-radio input:checked + span {
+  font-weight: 600;
+  color: #0056b3;
+}
+.custom-radio input:checked + span::before {
+  background-color: #0056b3;
+  border-color: #0056b3;
+  box-shadow: inset 0 0 0 3px white; /* Efecto de círculo seleccionado interior */
+}
+
+
+/* Chips para filtros cortos (Género y Talla) */
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px; /* Separación más amplia entre chips */
+  padding-bottom: 10px; /* Espacio extra abajo para que Unisex no se pegue al borde */
+}
+.chip-label {
+    display: inline-block; /* Asegura que el chip respete sus márgenes */
+}
+.chip-label input {
+  display: none;
+}
+.chip-label span {
+  padding: 8px 16px; /* Botones ligeramente más grandes */
+  border: 1px solid #ddd;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #555;
+  background-color: #fff;
+  transition: all 0.2s ease;
+  display: block;
+}
+
+/* Cuando el chip es seleccionado */
+.chip-label input:checked + span {
+  background-color: #0056b3;
+  color: white;
+  border-color: #0056b3;
+}
+.chip-label:hover span {
+  border-color: #0056b3;
+}
+
+/* =========================================
+   ESTILOS PARA BOTÓN LIMPIAR Y MENSAJE VACÍO
+   ========================================= */
+
+/* Botón Limpiar Filtros */
+.btn-limpiar {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  background-color: #f8f9fa;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  color: #333;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-limpiar:hover {
+  background-color: #e2e6ea;
+  border-color: #ccc;
+}
+
+/* Mensaje de "No hay productos" centrado */
+.no-products-msg {
+  grid-column: 1 / -1; /* Ocupa todo el ancho disponible */
+  text-align: center;
+  padding: 50px 20px;
+  color: #666;
+  font-size: 16px;
+  background-color: #fdfdfd;
+  border: 1px dashed #ccc;
+  border-radius: 8px;
+}
+
+/* =========================================
+   TICKET 6: SUGERENCIAS DE LA BARRA DE BÚSQUEDA
+   ========================================= */
+.search-container {
+  position: relative;
+  width: 600px;
+}
+
+.search-container .search-bar {
+  width: 100%;
+}
+
+.search-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background-color: #ffffff;
+  border: 1px solid #ddd;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 1000;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.search-suggestion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f0;
+  text-decoration: none;
+  color: #333;
+  transition: background-color 0.15s ease;
+}
+
+.search-suggestion-item:last-child {
+  border-bottom: none;
+}
+
+.search-suggestion-item:hover {
+  background-color: #f0f7ff;
+}
+
+.suggestion-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+}
+
+.suggestion-price {
+  font-size: 14px;
+  font-weight: bold;
+  color: #005bb5;
+}
+
+.search-no-results {
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #888;
+  text-align: center;
+}
+
+/* =====================================================================
+   PANEL DE ADMINISTRADOR
+   ===================================================================== */
+.admin-layout-wrapper {
+  min-height: 100vh;
+  background-color: #f8fafc;
+}
+
+.admin-brand-link {
+  text-decoration: none;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-role-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d4ed8;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.admin-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  padding: 10px 22px;
+  white-space: nowrap;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.admin-nav-btn:hover {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.admin-logout-btn {
+  background-color: #1d4ed8;
+  color: #ffffff;
+  padding: 10px 22px;
+  white-space: nowrap;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.admin-logout-btn:hover {
+  background-color: #1e40af;
+}
+
+.admin-main-container {
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.admin-sidebar {
+  min-width: 240px;
+}
+
+.admin-sidebar-header {
+  text-align: center;
+}
+
+.admin-sidebar-subtitle {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 4px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.admin-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-menu-item {
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #1e293b;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: all 0.15s ease;
+}
+
+.admin-menu-item:hover {
+  border-color: #93c5fd;
+  background-color: #f8fafc;
+}
+
+.admin-menu-item.is-active {
+  background-color: #eff6ff;
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+.admin-menu-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-menu-desc {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.admin-menu-item.is-active .admin-menu-desc {
+  color: #2563eb;
+}
+
+.admin-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-content-header {
+  margin-bottom: 18px;
+}
+
+.admin-alert {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.admin-alert-success {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.admin-alert-error {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.admin-kpi-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #2563eb;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.admin-kpi-label {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.admin-kpi-value {
+  font-size: 22px;
+  color: #0f172a;
+}
+
+.admin-section-block {
+  margin-bottom: 24px;
+}
+
+/* Encabezado diferenciado pero sobrio y minimalista */
+.admin-section-banner {
+  background-color: #eff6ff;
+  border: 1px solid #dbeafe;
+  border-left: 4px solid #1d4ed8;
+  border-radius: 8px 8px 0 0;
+  padding: 10px 16px;
+}
+
+.admin-section-banner h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e3a8a;
+  letter-spacing: 0.01em;
+}
+
+.admin-table-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  overflow-x: auto;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.admin-table thead th {
+  background-color: #f8fafc;
+  color: #334155;
+  font-weight: 600;
+  text-align: left;
+  padding: 11px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.admin-table tbody td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+  vertical-align: middle;
+}
+
+.admin-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.admin-thumb-img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.admin-inline-input,
+.admin-inline-select {
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.admin-input-sm {
+  width: 90px;
+}
+
+.admin-action-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-btn-sm {
+  padding: 5px 10px;
+  font-size: 12.5px;
+  border-radius: 6px;
+}
+
+.admin-btn-danger {
+  background-color: #ffffff;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.admin-btn-danger:hover {
+  background-color: #fef2f2;
+}
+
+.admin-status-pill,
+.admin-role-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-status-pill.is-active,
+.admin-role-pill.is-client {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+}
+
+.admin-status-pill.is-inactive {
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.admin-role-pill.is-admin {
+  background-color: #dbeafe;
+  color: #1e3a8a;
+}
+
+.admin-form-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  padding: 16px;
+}
+
+.admin-promo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  align-items: center;
+}
+
+.admin-submit-btn {
+  padding: 8px 14px;
+  border-radius: 6px;
+}

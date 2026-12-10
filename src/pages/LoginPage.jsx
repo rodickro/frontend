@@ -10,54 +10,63 @@ function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-// Regresar a la página desde la que se solicitó iniciar sesión
-const rutaAnterior = location.state?.from;
+  // Recuperar la página desde la que se solicitó iniciar sesión
+  const rutaAnterior = location.state?.from;
 
-const destino = ['/orders', '/carrito'].includes(rutaAnterior)
-  ? rutaAnterior
-  : '/';
+  const destino = ['/orders', '/carrito'].includes(rutaAnterior)
+    ? rutaAnterior
+    : '/';
 
   const [correo, setCorreo] = useState('');
   const [contraseña, setContraseña] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
-  // Iniciar sesión utilizando el backend de Rodick
   const iniciarSesion = async (e) => {
     e.preventDefault();
 
     setError('');
     setCargando(true);
 
-    // Credenciales del cliente
     const datosLogin = {
       correo: correo.trim(),
       contraseña
     };
 
     try {
-      // Enviar las credenciales mediante Axios
       const respuesta = await axios.post(
         `${API}/login`,
         datosLogin
       );
 
-      // Obtener el token JWT generado por el backend
       const token = respuesta.data?.token;
+      const usuario = respuesta.data?.usuario;
 
       if (!token || typeof token !== 'string') {
         setError('El servidor no devolvió un token de sesión.');
         return;
       }
 
-      // Guardar el token durante la sesión del navegador
+      // Guardar el token en ambos almacenamientos
+      // para mantener compatibilidad con las páginas existentes.
       sessionStorage.setItem('token', token);
+      localStorage.setItem('token', token);
+
+      // Guardar los datos del usuario para el panel administrador.
+      if (usuario) {
+        localStorage.setItem('usuario', JSON.stringify(usuario));
+      } else {
+        localStorage.removeItem('usuario');
+      }
 
       console.log('Inicio de sesión:', respuesta.data.mensaje);
 
-      // Redirigir al catálogo después de guardar el token
-      // Redirigir al destino original después de guardar el JWT
-navigate(destino, { replace: true });
+      // Redirigir según el rol del usuario.
+      if (Number(usuario?.id_rol) === 2) {
+        navigate('/admin', { replace: true });
+      } else {
+        navigate(destino, { replace: true });
+      }
 
     } catch (err) {
       console.error(
@@ -66,7 +75,6 @@ navigate(destino, { replace: true });
       );
 
       if (err.response) {
-        // Mostrar el mensaje enviado por el backend
         setError(
           err.response.data?.mensaje ||
           err.response.data?.error ||
