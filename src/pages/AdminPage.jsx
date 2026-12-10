@@ -211,10 +211,11 @@ function AdminPage() {
   };
 
   const cerrarSesion = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('usuario');
-    navigate('/login', { replace: true });
-  };
+  localStorage.removeItem('token');
+  localStorage.removeItem('usuario');
+  sessionStorage.removeItem('token');
+  navigate('/login', { replace: true });
+};
 
   const opcionesMenu = [
     { id: 'dashboard', label: 'Resumen y Rankings', desc: 'KPIs, compradores y top ventas' },
@@ -255,7 +256,7 @@ function AdminPage() {
         </div>
 
         <nav className="nav-links">
-          
+
           <button
             type="button"
             onClick={cerrarSesion}

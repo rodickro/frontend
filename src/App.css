@@ -12,11 +12,11 @@
 .navbar-brand { font-size: 24px; font-weight: bold; color: #333; }
 
 /* AQUÍ ALARGAMOS EL BUSCADOR (de 400px a 600px) */
-.search-bar { 
-  padding: 10px 14px; 
-  width: 600px; 
-  border: 1px solid #ccc; 
-  border-radius: 4px; 
+.search-bar {
+  padding: 10px 14px;
+  width: 600px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
   box-sizing: border-box;
   outline: none;
   transition: border-color 0.2s;
@@ -30,7 +30,7 @@
 
 /* GLOBITO DEL CARRITO DINÁMICO */
 .cart-badge {
-  background-color: #005bb5; 
+  background-color: #005bb5;
   color: white; border-radius: 50%; padding: 2px 8px; font-size: 12px; margin-left: 5px; font-weight: bold;
 }
 
@@ -41,17 +41,17 @@
 .btn-ingresar:hover { background-color: #004a94; }
 
 /* ESTRUCTURA PRINCIPAL: CORRECCIÓN DE ALINEACIÓN */
-.main-container { 
-  display: flex; 
+.main-container {
+  display: flex;
   max-width: 100%; /* Permite que ocupe toda la pantalla */
-  margin: 30px 0; 
+  margin: 30px 0;
   padding: 0 40px; /* Se alinea perfectamente con los 40px del Header */
-  gap: 30px; 
+  gap: 30px;
 }
 
 /* SIDEBAR DE FILTROS */
 .sidebar {
-  width: 310px; 
+  width: 310px;
   background-color: white; padding: 25px; border-radius: 8px;
   box-shadow: 0 2px 5px rgba(0,0,0,0.05); height: fit-content;
 }
@@ -73,7 +73,7 @@
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 25px; }
 
 .product-card {
-  background-color: white; border-radius: 8px; padding: 20px; 
+  background-color: white; border-radius: 8px; padding: 20px;
   text-align: left; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #eee;
 }
 
@@ -138,8 +138,8 @@
 
 /* Lista con Scroll para filtros largos (Categoría y Marca) */
 .filter-list {
-  max-height: 140px; 
-  overflow-y: auto;  
+  max-height: 140px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px; /* Más separación vertical entre las opciones */
@@ -195,7 +195,7 @@
     display: inline-block; /* Asegura que el chip respete sus márgenes */
 }
 .chip-label input {
-  display: none; 
+  display: none;
 }
 .chip-label span {
   padding: 8px 16px; /* Botones ligeramente más grandes */
@@ -206,7 +206,7 @@
   color: #555;
   background-color: #fff;
   transition: all 0.2s ease;
-  display: block; 
+  display: block;
 }
 
 /* Cuando el chip es seleccionado */
@@ -323,7 +323,7 @@
 }
 
 /* =====================================================================
-   PANEL DE ADMINISTRADOR 
+   PANEL DE ADMINISTRADOR
    ===================================================================== */
 .admin-layout-wrapper {
   min-height: 100vh;

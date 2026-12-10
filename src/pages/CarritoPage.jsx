@@ -1,22 +1,30 @@
-import React, { useState, useEffect } from 'react';
+
+
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router';
+
+const API = 'http://localhost:3001/ecommer';
 
 const CarritoPage = () => {
+  const navigate = useNavigate();
+
   const [productos, setProductos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
-  const [recargar, setRecargar] = useState(false);
+  const [errorAccion, setErrorAccion] = useState('');
   const [eliminandoId, setEliminandoId] = useState(null);
 
+  // Obtener los productos del carrito
   useEffect(() => {
     const obtenerDatosDelCarrito = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
 
         if (!token) {
-          throw new Error('No has iniciado sesión');
+          throw new Error('No has iniciado sesión.');
         }
 
-        const respuesta = await fetch('http://localhost:3001/ecommer/carrito', {
+        const respuesta = await fetch(`${API}/carrito`, {
           method: 'GET',
           headers: {
             Authorization: `Bearer ${token}`
@@ -26,69 +34,127 @@ const CarritoPage = () => {
         const datos = await respuesta.json();
 
         if (!respuesta.ok) {
-          throw new Error(datos.message || 'Error al obtener el carrito');
+          throw new Error(
+            datos.message || 'Error al obtener el carrito'
+          );
         }
 
         setProductos(datos.productos ?? []);
         setError(null);
+
       } catch (err) {
         setError(err.message);
+
       } finally {
         setCargando(false);
       }
     };
 
     obtenerDatosDelCarrito();
-  }, [recargar]);
+  }, []);
 
-  const handleEliminar = async (item) => {
+  // Eliminar un producto del carrito
+  const eliminarProducto = async (item) => {
+    const confirmar = window.confirm(
+      `¿Deseas eliminar "${item.producto}" del carrito?`
+    );
+
+    if (!confirmar) return;
+
     try {
-      const token = localStorage.getItem('token');
+      setErrorAccion('');
+
+      const token = sessionStorage.getItem('token');
 
       if (!token) {
-        alert('Debes iniciar sesión para realizar esta acción.');
+        navigate('/login');
         return;
       }
 
-      setEliminandoId(item.id_detalle_carrito);
+      // Identificadores que espera el backend
+      const {
+        id_carrito,
+        id_detalle_carrito,
+        id_variante
+      } = item;
 
-      const url = `http://localhost:3001/ecommer/carrito?id_carrito=${item.id_carrito}&id_detalle_carrito=${item.id_detalle_carrito}&id_variante=${item.id_variante}`;
-
-      const respuesta = await fetch(url, {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
-
-      const datos = await respuesta.json();
-
-      if (!respuesta.ok) {
-        throw new Error(datos.message || 'No se pudo eliminar el producto');
+      if (
+        id_carrito == null ||
+        id_detalle_carrito == null ||
+        id_variante == null
+      ) {
+        throw new Error(
+          'Faltan identificadores para eliminar el producto'
+        );
       }
 
-      // Dispara el useEffect para actualizar el carrito automáticamente
-      setRecargar((prev) => !prev);
+      setEliminandoId(id_detalle_carrito);
+
+      const parametros = new URLSearchParams({
+        id_carrito: String(id_carrito),
+        id_detalle_carrito: String(id_detalle_carrito),
+        id_variante: String(id_variante)
+      });
+
+      const respuesta = await fetch(
+        `${API}/carrito?${parametros.toString()}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const datos = await respuesta.json().catch(() => ({}));
+
+      if (!respuesta.ok) {
+        throw new Error(
+          datos.message || 'No se pudo eliminar el producto'
+        );
+      }
+
+      // Actualizar la interfaz sin recargar toda la página
+      setProductos((actuales) =>
+        actuales.filter(
+          (producto) =>
+            producto.id_detalle_carrito !== id_detalle_carrito
+        )
+      );
+
     } catch (err) {
-      alert(err.message);
+      setErrorAccion(err.message);
+
     } finally {
       setEliminandoId(null);
     }
   };
 
-  const handleRealizarPedido = () => {
-    alert('Próximamente: redirección al flujo de pedido.');
-  };
-
+  // Calcular el importe total
   const calcularTotal = () => {
     return productos.reduce(
-      (total, producto) => total + Number(producto.importe || 0),
+      (total, producto) =>
+        total + Number(producto.importe || 0),
       0
     );
   };
 
-  const formatoPrecio = (precio) => Number(precio || 0).toFixed(2);
+  const formatoPrecio = (precio) =>
+    Number(precio || 0).toFixed(2);
 
+  // Volver al catálogo
+  const volverCatalogo = () => {
+    navigate('/');
+  };
+
+  // Continuar con el proceso de pedido
+  const continuarPago = () => {
+    if (productos.length === 0) return;
+
+    navigate('/orders');
+  };
+
+  // Estado de carga
   if (cargando) {
     return (
       <div style={styles.centrado}>
@@ -98,46 +164,91 @@ const CarritoPage = () => {
     );
   }
 
+  // Estado de error al cargar el carrito
   if (error) {
     return (
       <div style={styles.error}>
         <h3>No se pudo cargar el carrito</h3>
         <p>{error}</p>
+
+        <button
+          style={styles.botonSecundario}
+          onClick={volverCatalogo}
+        >
+          Volver al catálogo
+        </button>
       </div>
     );
   }
 
   return (
     <div style={styles.contenedor}>
+
+      {/* ENCABEZADO */}
       <div style={styles.encabezado}>
         <div>
-          <span style={styles.subtitulo}>TU TIENDA ONLINE</span>
+          <span style={styles.subtitulo}>
+            TU TIENDA ONLINE
+          </span>
+
           <h1 style={styles.titulo}>Mi carrito</h1>
+
           <p style={styles.descripcion}>
             Revisa los productos que has seleccionado antes de confirmar tu compra.
           </p>
         </div>
 
         <div style={styles.contador}>
-          <span style={styles.contadorNumero}>{productos.length}</span>
-          <span>{productos.length === 1 ? 'Producto' : 'Productos'}</span>
+          <span style={styles.contadorNumero}>
+            {productos.length}
+          </span>
+
+          <span>
+            {productos.length === 1 ? 'Producto' : 'Productos'}
+          </span>
         </div>
       </div>
 
+      {/* MENSAJE DE ERROR DE ALGUNA ACCIÓN */}
+      {errorAccion && (
+        <div style={styles.errorAccion}>
+          {errorAccion}
+        </div>
+      )}
+
+      {/* CARRITO VACÍO */}
       {productos.length === 0 ? (
         <div style={styles.vacio}>
-          <div style={styles.iconoVacio}>🛍️</div>
+          <div style={styles.iconoVacio}>🛒</div>
+
           <h2>Tu carrito está vacío</h2>
+
           <p style={styles.descripcionVacio}>
-            Todavía no has agregado productos. Explora nuestra tienda y encuentra algo que te guste.
+            Todavía no has agregado productos.
+            Explora nuestra tienda y encuentra algo que te guste.
           </p>
+
+          <button
+            style={styles.botonPrincipal}
+            onClick={volverCatalogo}
+          >
+            Volver al catálogo
+          </button>
         </div>
       ) : (
+
         <div style={styles.contenido}>
+
+          {/* TABLA DE PRODUCTOS */}
           <div style={styles.tablaContenedor}>
             <div style={styles.tablaEncabezado}>
-              <h2 style={styles.tablaTitulo}>Productos seleccionados</h2>
-              <span style={styles.badgeArticulos}>{productos.length} artículos</span>
+              <h2 style={styles.tablaTitulo}>
+                Productos seleccionados
+              </h2>
+
+              <span style={styles.badgeArticulos}>
+                {productos.length} artículos
+              </span>
             </div>
 
             <div style={{ overflowX: 'auto' }}>
@@ -147,30 +258,53 @@ const CarritoPage = () => {
                     <th style={styles.th}>Producto</th>
                     <th style={styles.th}>Talla</th>
                     <th style={styles.th}>Color</th>
-                    <th style={{ ...styles.th, textAlign: 'center' }}>Cantidad</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Descuento unit.</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Importe</th>
-                    <th style={{ ...styles.th, textAlign: 'center' }}>Acción</th>
+
+                    <th style={{ ...styles.th, textAlign: 'center' }}>
+                      Cantidad
+                    </th>
+
+                    <th style={{ ...styles.th, textAlign: 'right' }}>
+                      Descuento unit.
+                    </th>
+
+                    <th style={{ ...styles.th, textAlign: 'right' }}>
+                      Importe
+                    </th>
+
+                    <th style={{ ...styles.th, textAlign: 'center' }}>
+                      Acción
+                    </th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {productos.map((item, index) => {
-                    const estaEliminando = eliminandoId === item.id_detalle_carrito;
+                    const estaEliminando =
+                      eliminandoId === item.id_detalle_carrito;
+
                     return (
-                      <tr key={item.id_detalle_carrito ?? index} style={styles.tr}>
+                      <tr
+                        key={item.id_detalle_carrito ?? index}
+                        style={styles.tr}
+                      >
                         <td style={styles.td}>
                           <strong>{item.producto}</strong>
                         </td>
 
                         <td style={styles.td}>
-                          <span style={styles.etiqueta}>{item.talla}</span>
+                          <span style={styles.etiqueta}>
+                            {item.talla}
+                          </span>
                         </td>
 
-                        <td style={styles.td}>{item.color}</td>
+                        <td style={styles.td}>
+                          {item.color}
+                        </td>
 
                         <td style={{ ...styles.td, textAlign: 'center' }}>
-                          <span style={styles.cantidad}>{item.cantidad}</span>
+                          <span style={styles.cantidad}>
+                            {item.cantidad}
+                          </span>
                         </td>
 
                         <td style={{ ...styles.td, textAlign: 'right' }}>
@@ -178,20 +312,26 @@ const CarritoPage = () => {
                         </td>
 
                         <td style={{ ...styles.td, textAlign: 'right' }}>
-                          <strong>S/ {formatoPrecio(item.importe)}</strong>
+                          <strong>
+                            S/ {formatoPrecio(item.importe)}
+                          </strong>
                         </td>
 
                         <td style={{ ...styles.td, textAlign: 'center' }}>
                           <button
-                            onClick={() => handleEliminar(item)}
-                            disabled={estaEliminando}
                             style={{
                               ...styles.btnEliminar,
                               opacity: estaEliminando ? 0.6 : 1,
-                              cursor: estaEliminando ? 'not-allowed' : 'pointer'
+                              cursor: estaEliminando
+                                ? 'not-allowed'
+                                : 'pointer'
                             }}
+                            onClick={() => eliminarProducto(item)}
+                            disabled={eliminandoId !== null}
                           >
-                            {estaEliminando ? 'Eliminando...' : 'Eliminar'}
+                            {estaEliminando
+                              ? 'Eliminando...'
+                              : 'Eliminar'}
                           </button>
                         </td>
                       </tr>
@@ -202,43 +342,54 @@ const CarritoPage = () => {
             </div>
           </div>
 
+          {/* RESUMEN DE COMPRA */}
           <div style={styles.resumen}>
-            <h2 style={styles.resumenTitulo}>Resumen de compra</h2>
+            <h2 style={styles.resumenTitulo}>
+              Resumen de compra
+            </h2>
 
             <div style={styles.resumenFila}>
               <span>Productos</span>
               <span>{productos.length}</span>
             </div>
 
-            <div style={styles.resumenFila}>
-              <span>Subtotal</span>
-              <span>S/ {formatoPrecio(calcularTotal())}</span>
-            </div>
-
             <div style={styles.divisor}></div>
 
             <div style={styles.totalFila}>
               <span>Total a pagar</span>
-              <strong style={styles.totalMonto}>S/ {formatoPrecio(calcularTotal())}</strong>
+
+              <strong style={styles.totalMonto}>
+                S/ {formatoPrecio(calcularTotal())}
+              </strong>
             </div>
 
+            {/* ACCIONES */}
             <button
-              onClick={handleRealizarPedido}
-              style={styles.btnPedido}
+              style={styles.botonPrincipal}
+              onClick={continuarPago}
             >
-              Realizar pedido
+              Continuar al pago
+            </button>
+
+            <button
+              style={styles.botonSecundario}
+              onClick={volverCatalogo}
+            >
+              Seguir comprando
             </button>
 
             <p style={styles.nota}>
-              El importe mostrado corresponde a los productos actuales de tu carrito.
+              El importe mostrado corresponde a los productos de tu carrito.
             </p>
           </div>
+
         </div>
       )}
     </div>
   );
 };
 
+// Estilos de la página
 const styles = {
   contenedor: {
     maxWidth: '1250px',
@@ -437,7 +588,7 @@ const styles = {
     color: '#111827'
   },
 
-  btnPedido: {
+  botonPrincipal: {
     width: '100%',
     padding: '14px 20px',
     backgroundColor: '#2563eb',
@@ -447,7 +598,21 @@ const styles = {
     fontSize: '15px',
     fontWeight: '600',
     cursor: 'pointer',
-    boxShadow: '0 2px 6px rgba(37, 99, 235, 0.3)'
+    boxShadow: '0 2px 6px rgba(37, 99, 235, 0.3)',
+    marginTop: '10px'
+  },
+
+  botonSecundario: {
+    width: '100%',
+    padding: '13px',
+    backgroundColor: '#ffffff',
+    color: '#1f2937',
+    border: '1px solid #d1d5db',
+    borderRadius: '10px',
+    cursor: 'pointer',
+    fontSize: '14px',
+    fontWeight: '600',
+    marginTop: '12px'
   },
 
   nota: {
@@ -457,6 +622,16 @@ const styles = {
     marginTop: '16px',
     marginBottom: 0,
     textAlign: 'center'
+  },
+
+  errorAccion: {
+    padding: '13px',
+    marginBottom: '20px',
+    backgroundColor: '#fef2f2',
+    color: '#dc2626',
+    border: '1px solid #fecaca',
+    borderRadius: '8px',
+    fontSize: '14px'
   },
 
   vacio: {

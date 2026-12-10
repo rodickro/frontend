@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useLocation } from 'react-router';
 import axios from 'axios';
 import '../Auth.css';
 
@@ -7,6 +7,14 @@ const API = 'http://localhost:3001/ecommer';
 
 function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Recuperar la página desde la que se solicitó iniciar sesión
+  const rutaAnterior = location.state?.from;
+
+  const destino = ['/orders', '/carrito'].includes(rutaAnterior)
+    ? rutaAnterior
+    : '/';
 
   const [correo, setCorreo] = useState('');
   const [contraseña, setContraseña] = useState('');
@@ -30,21 +38,33 @@ function LoginPage() {
         datosLogin
       );
 
-      console.log('Inicio de sesión:', respuesta.data.mensaje);
+      const token = respuesta.data?.token;
+      const usuario = respuesta.data?.usuario;
 
-      const { token, usuario } = respuesta.data;
-
-      // Guardar token y datos del usuario (incluyendo id_rol)
-      localStorage.setItem('token', token);
-      if (usuario) {
-        localStorage.setItem('usuario', JSON.stringify(usuario));
+      if (!token || typeof token !== 'string') {
+        setError('El servidor no devolvió un token de sesión.');
+        return;
       }
 
-      // Redirigir según rol: 2 = Administrador, 1 (o cualquier otro) = Cliente
+      // Guardar el token en ambos almacenamientos
+      // para mantener compatibilidad con las páginas existentes.
+      sessionStorage.setItem('token', token);
+      localStorage.setItem('token', token);
+
+      // Guardar los datos del usuario para el panel administrador.
+      if (usuario) {
+        localStorage.setItem('usuario', JSON.stringify(usuario));
+      } else {
+        localStorage.removeItem('usuario');
+      }
+
+      console.log('Inicio de sesión:', respuesta.data.mensaje);
+
+      // Redirigir según el rol del usuario.
       if (Number(usuario?.id_rol) === 2) {
         navigate('/admin', { replace: true });
       } else {
-        navigate('/', { replace: true });
+        navigate(destino, { replace: true });
       }
 
     } catch (err) {
