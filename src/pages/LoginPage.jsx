@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import axios from 'axios';
@@ -33,11 +32,20 @@ function LoginPage() {
 
       console.log('Inicio de sesión:', respuesta.data.mensaje);
 
-      // Guardar el token recibido del backend
-      localStorage.setItem('token', respuesta.data.token);
+      const { token, usuario } = respuesta.data;
 
-      // Redirigir al catálogo
-      navigate('/', { replace: true });
+      // Guardar token y datos del usuario (incluyendo id_rol)
+      localStorage.setItem('token', token);
+      if (usuario) {
+        localStorage.setItem('usuario', JSON.stringify(usuario));
+      }
+
+      // Redirigir según rol: 2 = Administrador, 1 (o cualquier otro) = Cliente
+      if (Number(usuario?.id_rol) === 2) {
+        navigate('/admin', { replace: true });
+      } else {
+        navigate('/', { replace: true });
+      }
 
     } catch (err) {
       console.error(

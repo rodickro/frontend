@@ -294,8 +294,9 @@ function PrincipalPage() {
                                     <div className="product-image-placeholder">
                                         {producto.imagen_url ? (
                                             <img
-                                                src={`http://localhost:3001/${producto.imagen_url}`}
+                                                src={`http://localhost:3001${producto.imagen_url.startsWith('/') ? '' : '/'}${producto.imagen_url}`}
                                                 alt={producto.nombre}
+                                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                             />
                                         ) : (
                                             'Imagen'
