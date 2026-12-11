@@ -780,12 +780,26 @@ useEffect(() => {
                                     producto.id_producto ??
                                     producto.idproducto;
 
+                                // Precios y descuento devueltos por la consulta SQL.
+                                const precioOriginal = Number(producto.precio ?? 0);
+                                const precioFinal = Number(
+                                    producto.precio_final ?? producto.precio ?? 0
+                                );
+                                const montoDescuento = Number(
+                                    producto.monto_descuento ?? 0
+                                );
+                                const tieneDescuento =
+                                    montoDescuento > 0 && precioFinal < precioOriginal;
+
                                 return (
                                     <div
                                         className="product-card"
                                         key={idProducto ?? index}
                                     >
-                                        <div className="product-image-placeholder">
+                                        <div
+                                            className="product-image-placeholder"
+                                            style={{ position: 'relative' }}
+                                        >
                                             {producto.imagen_url ? (
                                                 <img
                                                     src={obtenerImagen(producto.imagen_url)}
@@ -799,6 +813,24 @@ useEffect(() => {
                                             ) : (
                                                 'Imagen'
                                             )}
+
+                                            {tieneDescuento && (
+                                                <span
+                                                    style={{
+                                                        position: 'absolute',
+                                                        top: '10px',
+                                                        left: '10px',
+                                                        padding: '5px 10px',
+                                                        borderRadius: '20px',
+                                                        backgroundColor: '#dc2626',
+                                                        color: '#ffffff',
+                                                        fontSize: '11px',
+                                                        fontWeight: '700'
+                                                    }}
+                                                >
+                                                    OFERTA
+                                                </span>
+                                            )}
                                         </div>
 
                                         <h3 className="product-title">
@@ -806,12 +838,40 @@ useEffect(() => {
                                         </h3>
 
                                         <p className="product-price">
-                                            S/ {
-                                                Number(
-                                                    producto.precio_final ??
-                                                    producto.precio
-                                                ).toFixed(2)
-                                            }
+                                            {tieneDescuento ? (
+                                                <>
+                                                    <span
+                                                        style={{
+                                                            display: 'block',
+                                                            color: '#6b7280',
+                                                            fontSize: '0.9em',
+                                                            textDecoration: 'line-through'
+                                                        }}
+                                                    >
+                                                        S/ {precioOriginal.toFixed(2)}
+                                                    </span>
+
+                                                    <strong
+                                                        style={{
+                                                            display: 'block',
+                                                            color: '#dc2626'
+                                                        }}
+                                                    >
+                                                        S/ {precioFinal.toFixed(2)}
+                                                    </strong>
+
+                                                    <small
+                                                        style={{
+                                                            display: 'block',
+                                                            color: '#15803d'
+                                                        }}
+                                                    >
+                                                        Ahorras S/ {montoDescuento.toFixed(2)}
+                                                    </small>
+                                                </>
+                                            ) : (
+                                                `S/ ${precioFinal.toFixed(2)}`
+                                            )}
                                         </p>
 
                                         <div className="product-actions">

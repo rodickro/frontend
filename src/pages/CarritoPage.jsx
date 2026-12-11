@@ -101,9 +101,10 @@ const CarritoPage = () => {
             return prod;
           }
 
+          // precio_unitario ya llega con el descuento aplicado desde SQL.
+          // No volvemos a restar descuentoXUnidad para evitar descontarlo dos veces.
           const precioUnit = Number(prod.precio_unitario || 0);
-          const descuentoUnit = Number(prod.descuentoXUnidad || 0);
-          const nuevoImporte = (precioUnit - descuentoUnit) * nuevaCantidad;
+          const nuevoImporte = precioUnit * nuevaCantidad;
 
           return {
             ...prod,
@@ -354,6 +355,15 @@ const CarritoPage = () => {
                     const bloqueado =
                       actualizandoId !== null || eliminandoId !== null;
                     const cantidadActual = Number(item.cantidad || 1);
+                    const precioOriginal = Number(
+                      item.precio_original ?? item.precio_unitario ?? 0
+                    );
+                    const precioUnitario = Number(item.precio_unitario ?? 0);
+                    const descuentoUnitario = Number(item.descuentoXUnidad ?? 0);
+                    const tieneDescuento =
+                      descuentoUnitario > 0 &&
+                      precioUnitario < precioOriginal;
+
                     const limiteStock =
                       item.stock_disponible != null &&
                       cantidadActual >= Number(item.stock_disponible);
@@ -378,7 +388,22 @@ const CarritoPage = () => {
                         </td>
 
                         <td style={{ ...styles.td, textAlign: 'right' }}>
-                          S/ {formatoPrecio(item.precio_unitario)}
+                          {tieneDescuento && (
+                            <div
+                              style={{
+                                color: '#6b7280',
+                                fontSize: '12px',
+                                textDecoration: 'line-through',
+                                marginBottom: '3px'
+                              }}
+                            >
+                              S/ {formatoPrecio(precioOriginal)}
+                            </div>
+                          )}
+
+                          <strong>
+                            S/ {formatoPrecio(precioUnitario)}
+                          </strong>
                         </td>
 
                         <td style={{ ...styles.td, textAlign: 'center' }}>
@@ -426,7 +451,9 @@ const CarritoPage = () => {
                         </td>
 
                         <td style={{ ...styles.td, textAlign: 'right' }}>
-                          S/ {formatoPrecio(item.descuentoXUnidad)}
+                          {tieneDescuento
+                            ? `S/ ${formatoPrecio(descuentoUnitario)}`
+                            : '—'}
                         </td>
 
                         <td style={{ ...styles.td, textAlign: 'right' }}>

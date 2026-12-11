@@ -226,19 +226,20 @@ function DetailsPage() {
     return `S/ ${Number(valor).toFixed(2)}`;
   };
 
-  const tieneDescuento = Boolean(
-  producto &&
-  (
-    (producto.precio_final != null &&
-      Number(producto.precio_final) < Number(producto.precio)) ||
-    Number(producto.descuento) > 0
-    )
-      );
+  // El backend devuelve el precio original, el descuento y el precio final.
+  const precioOriginal = Number(producto?.precio ?? 0);
+  const precioFinal = Number(
+    producto?.precio_final ?? producto?.precio ?? 0
+  );
+  const montoDescuento = Number(producto?.monto_descuento ?? 0);
 
-  const precioMostrar =
-    tieneDescuento && producto?.precio_final != null
-      ? producto.precio_final
-      : producto?.precio;
+  const tieneDescuento = Boolean(
+    producto &&
+    montoDescuento > 0 &&
+    precioFinal < precioOriginal
+  );
+
+  const precioMostrar = precioFinal;
 
   // Obtener la URL de la imagen
   const obtenerImagen = (ruta) => {
@@ -450,13 +451,26 @@ function DetailsPage() {
                 <div className="details-precios">
                   {tieneDescuento && (
                     <span className="details-precio-original">
-                      {formatearPrecio(producto.precio)}
+                      {formatearPrecio(precioOriginal)}
                     </span>
                   )}
 
                   <span className="details-precio">
                     {formatearPrecio(precioMostrar)}
                   </span>
+
+                  {tieneDescuento && (
+                    <small
+                      style={{
+                        display: 'block',
+                        marginTop: '6px',
+                        color: '#15803d',
+                        fontWeight: '600'
+                      }}
+                    >
+                      Ahorras {formatearPrecio(montoDescuento)}
+                    </small>
+                  )}
                 </div>
 
                 <p className="details-descripcion">
@@ -679,5 +693,4 @@ function DetailsPage() {
   );
 
 }
-
 export default DetailsPage;

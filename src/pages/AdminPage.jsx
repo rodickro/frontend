@@ -658,7 +658,7 @@ function AdminPage() {
                       value={formPromo.id_producto}
                       onChange={(e) => setFormPromo({ ...formPromo, id_producto: e.target.value })}
                     >
-                      <option value="">Asignar a producto (opcional)</option>
+                      <option value="">Todos los productos</option>
                       {productos.map((p) => (
                         <option key={p.id_producto} value={p.id_producto}>
                           {p.id_producto} - {p.nombre}
