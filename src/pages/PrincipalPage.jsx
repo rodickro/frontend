@@ -505,19 +505,30 @@ useEffect(() => {
                                             producto.idproducto;
 
                                         return (
+
                                             <li key={idProducto ?? index}>
-                                                <Link
-                                                    to={`/details?id_producto=${idProducto}`}
+                                                <button
+                                                    type="button"
                                                     className="search-suggestion-item"
-                                                    onClick={() => {
+                                                    style={{
+                                                        width: '100%',
+                                                        textAlign: 'left',
+                                                        background: 'none',
+                                                        border: 'none',
+                                                        cursor: 'pointer'
+                                                    }}
+                                                    onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        setBusqueda(producto.nombre);
                                                         setMostrarSugerencias(false);
                                                     }}
                                                 >
                                                     <span className="suggestion-name">
                                                         {producto.nombre}
                                                     </span>
-                                                </Link>
+                                                </button>
                                             </li>
+
                                         );
                                     })
                             ) : (

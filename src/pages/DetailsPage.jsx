@@ -226,6 +226,14 @@ function DetailsPage() {
     return `S/ ${Number(valor).toFixed(2)}`;
   };
 
+  const tieneDescuento = Boolean(
+  producto &&
+  (
+    (producto.precio_final != null &&
+      Number(producto.precio_final) < Number(producto.precio)) ||
+    Number(producto.descuento) > 0
+    )
+      );
 
   const precioMostrar =
     tieneDescuento && producto?.precio_final != null
@@ -560,17 +568,68 @@ function DetailsPage() {
                     : 'Agregar al carrito'}
                 </button>
 
-                {mensajeCarrito && (
-                  <p className="details-mensaje" role="alert">
-                    {mensajeCarrito}
-                  </p>
+                {requiereLogin ? (
+                  <div
+                    role="alert"
+                    style={{
+                      marginTop: '16px',
+                      padding: '16px 18px',
+                      borderRadius: '10px',
+                      backgroundColor: '#fffbeb',
+                      border: '1.5px solid #f59e0b',
+                      boxShadow: '0 4px 12px rgba(245, 158, 11, 0.15)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#92400e', fontWeight: '700', fontSize: '15px' }}>
+                      <span>🔒</span>
+                      <span>Inicio de sesión requerido</span>
+                    </div>
+
+                    <p style={{ margin: 0, color: '#78350f', fontSize: '14px', lineHeight: '1.4' }}>
+                      {mensajeCarrito || 'Debes iniciar sesión para agregar productos a tu carrito y continuar con tu compra.'}
+                    </p>
+
+                    <Link
+                      to="/login"
+                      style={{
+                        alignSelf: 'flex-start',
+                        padding: '9px 18px',
+                        backgroundColor: '#1d4ed8',
+                        color: '#ffffff',
+                        borderRadius: '6px',
+                        textDecoration: 'none',
+                        fontWeight: '600',
+                        fontSize: '14px'
+                      }}
+                    >
+                      Ir a iniciar sesión →
+                    </Link>
+                  </div>
+                ) : (
+                  mensajeCarrito && (
+                    <p
+                      className="details-mensaje"
+                      role="alert"
+                      style={{
+                        marginTop: '14px',
+                        padding: '12px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: '#fef2f2',
+                        border: '1px solid #ef4444',
+                        color: '#991b1b',
+                        fontWeight: '500'
+                      }}
+                    >
+                      {mensajeCarrito}
+                    </p>
+                  )
                 )}
 
-                {requiereLogin && (
-                  <Link to="/login">
-                    Ir a iniciar sesión
-                  </Link>
-                )}
+
+
               </section>
             </div>
           )}

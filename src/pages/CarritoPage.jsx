@@ -1,5 +1,4 @@
 
-
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -13,21 +12,21 @@ const CarritoPage = () => {
   const [error, setError] = useState(null);
   const [errorAccion, setErrorAccion] = useState('');
   const [eliminandoId, setEliminandoId] = useState(null);
+  const [actualizandoId, setActualizandoId] = useState(null);
 
   // Obtener los productos del carrito
   useEffect(() => {
     const obtenerDatosDelCarrito = async () => {
       try {
-        const token = sessionStorage.getItem('token');
+        const token =
+          sessionStorage.getItem('token') ||
+          localStorage.getItem('token');
 
         if (!token) {
           throw new Error('No has iniciado sesión.');
         }
 
-        const respuesta = await fetch(`${API}/carrito`, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${token}`
+        const respuesta = await fetch(`${API}/carrito`, { method: 'GET', headers: { Authorization: `Bearer ${token}`
           }
         });
 
@@ -53,6 +52,75 @@ const CarritoPage = () => {
     obtenerDatosDelCarrito();
   }, []);
 
+  // Actualizar la cantidad de un producto del carrito
+  const actualizarCantidad = async (item, nuevaCantidad) => {
+    if (nuevaCantidad < 1) return;
+
+    const stockMax = Number(item.stock_disponible);
+    if (Number.isFinite(stockMax) && stockMax > 0 && nuevaCantidad > stockMax) {
+      setErrorAccion(
+        `Solo hay ${stockMax} unidades disponibles de "${item.producto}".`
+      );
+      return;
+    }
+
+    try {
+      setErrorAccion('');
+
+      const token =
+        sessionStorage.getItem('token') ||
+        localStorage.getItem('token');
+
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      setActualizandoId(item.id_detalle_carrito);
+
+      const respuesta = await fetch(`${API}/carrito`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          id_detalle_carrito: item.id_detalle_carrito,
+          cantidad: nuevaCantidad
+        })
+      });
+
+      const datos = await respuesta.json().catch(() => ({}));
+
+      if (!respuesta.ok) {
+        throw new Error(
+          datos.message || 'No se pudo actualizar la cantidad'
+        );
+      }
+
+      // Actualizar cantidad e importe en la interfaz
+      setProductos((actuales) =>
+        actuales.map((prod) => {
+          if (prod.id_detalle_carrito !== item.id_detalle_carrito) {
+            return prod;
+          }
+
+          const precioUnit = Number(prod.precio_unitario || 0);
+          const descuentoUnit = Number(prod.descuentoXUnidad || 0);
+          const nuevoImporte = (precioUnit - descuentoUnit) * nuevaCantidad;
+
+          return {
+            ...prod,
+            cantidad: nuevaCantidad,
+            importe: nuevoImporte
+          };
+        })
+      );
+
+    } catch (err) {
+      setErrorAccion(err.message);
+
+    } finally {
+      setActualizandoId(null);
+    }
+  };
+
   // Eliminar un producto del carrito
   const eliminarProducto = async (item) => {
     const confirmar = window.confirm(
@@ -64,7 +132,9 @@ const CarritoPage = () => {
     try {
       setErrorAccion('');
 
-      const token = sessionStorage.getItem('token');
+      const token =
+        sessionStorage.getItem('token') ||
+        localStorage.getItem('token');
 
       if (!token) {
         navigate('/login');
@@ -97,11 +167,7 @@ const CarritoPage = () => {
       });
 
       const respuesta = await fetch(
-        `${API}/carrito?${parametros.toString()}`,
-        {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${token}`
+        `${API}/carrito?${parametros.toString()}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}`
           }
         }
       );
@@ -259,6 +325,10 @@ const CarritoPage = () => {
                     <th style={styles.th}>Talla</th>
                     <th style={styles.th}>Color</th>
 
+                    <th style={{ ...styles.th, textAlign: 'right' }}>
+                      Precio unit.
+                    </th>
+
                     <th style={{ ...styles.th, textAlign: 'center' }}>
                       Cantidad
                     </th>
@@ -281,6 +351,12 @@ const CarritoPage = () => {
                   {productos.map((item, index) => {
                     const estaEliminando =
                       eliminandoId === item.id_detalle_carrito;
+                    const bloqueado =
+                      actualizandoId !== null || eliminandoId !== null;
+                    const cantidadActual = Number(item.cantidad || 1);
+                    const limiteStock =
+                      item.stock_disponible != null &&
+                      cantidadActual >= Number(item.stock_disponible);
 
                     return (
                       <tr
@@ -301,10 +377,52 @@ const CarritoPage = () => {
                           {item.color}
                         </td>
 
+                        <td style={{ ...styles.td, textAlign: 'right' }}>
+                          S/ {formatoPrecio(item.precio_unitario)}
+                        </td>
+
                         <td style={{ ...styles.td, textAlign: 'center' }}>
-                          <span style={styles.cantidad}>
-                            {item.cantidad}
-                          </span>
+                          <div style={styles.cantidadControl}>
+                            <button
+                              type="button"
+                              style={{
+                                ...styles.btnCantidad,
+                                opacity: bloqueado || cantidadActual <= 1 ? 0.45 : 1,
+                                cursor:
+                                  bloqueado || cantidadActual <= 1
+                                    ? 'not-allowed'
+                                    : 'pointer'
+                              }}
+                              onClick={() =>
+                                actualizarCantidad(item, cantidadActual - 1)
+                              }
+                              disabled={bloqueado || cantidadActual <= 1}
+                            >
+                              −
+                            </button>
+
+                            <span style={styles.cantidad}>
+                              {cantidadActual}
+                            </span>
+
+                            <button
+                              type="button"
+                              style={{
+                                ...styles.btnCantidad,
+                                opacity: bloqueado || limiteStock ? 0.45 : 1,
+                                cursor:
+                                  bloqueado || limiteStock
+                                    ? 'not-allowed'
+                                    : 'pointer'
+                              }}
+                              onClick={() =>
+                                actualizarCantidad(item, cantidadActual + 1)
+                              }
+                              disabled={bloqueado || limiteStock}
+                            >
+                              +
+                            </button>
+                          </div>
                         </td>
 
                         <td style={{ ...styles.td, textAlign: 'right' }}>
@@ -327,7 +445,7 @@ const CarritoPage = () => {
                                 : 'pointer'
                             }}
                             onClick={() => eliminarProducto(item)}
-                            disabled={eliminandoId !== null}
+                            disabled={bloqueado}
                           >
                             {estaEliminando
                               ? 'Eliminando...'
@@ -489,7 +607,7 @@ const styles = {
   tabla: {
     width: '100%',
     borderCollapse: 'collapse',
-    minWidth: '820px'
+    minWidth: '880px'
   },
 
   th: {
@@ -521,6 +639,26 @@ const styles = {
     borderRadius: '6px',
     fontSize: '12px',
     fontWeight: '600'
+  },
+
+  cantidadControl: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '8px'
+  },
+
+  btnCantidad: {
+    width: '28px',
+    height: '28px',
+    borderRadius: '6px',
+    border: '1px solid #d1d5db',
+    backgroundColor: '#ffffff',
+    color: '#111827',
+    fontWeight: '700',
+    fontSize: '15px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center'
   },
 
   cantidad: {
